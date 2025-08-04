@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Malla Curricular - Informática</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f7f9fb;
+      margin: 0;
+      padding: 1rem;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .cuatrimestre {
+      margin: 1rem 0;
+      background-color: #fff;
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .cuatrimestre h2 {
+      color: #444;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 0.5rem;
+      text-align: center;
+    }
+    th {
+      background-color: #e3ecf4;
+    }
+    .materia {
+      cursor: pointer;
+    }
+    .aprobado {
+      background-color: #c8f7c5 !important;
+    }
+    .bloqueado {
+      background-color: #f4dada;
+      cursor: not-allowed;
+    }
+    .tooltip {
+      position: relative;
+    }
+    .tooltip:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translateX(-50%);
+      background-color: #333;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <h1>Malla Curricular Lic. en Informática</h1>
+  <div id="malla"></div>
+
+  <script>
+    const materias = [
+      {
+        cuatrimestre: 1,
+        asignaturas: [
+          { codigo: "IDI-301", nombre: "INGLÉS BÁSICO", prerequisitos: [] },
+          { codigo: "LIN-101", nombre: "INTRODUCCIÓN A LA LENGUA ESPAÑOLA", prerequisitos: [] },
+          { codigo: "SOC-102", nombre: "INTRODUCCIÓN A LAS CIENCIAS SOCIALES", prerequisitos: [] },
+          { codigo: "MAT-101", nombre: "MATEMÁTICA SUPERIOR I", prerequisitos: [] },
+          { codigo: "ORI-100", nombre: "ORIENTACIÓN UNIVERSITARIA", prerequisitos: [] },
+        ]
+      },
+      {
+        cuatrimestre: 2,
+        asignaturas: [
+          { codigo: "BIO-102", nombre: "BIOLOGIA GENERAL", prerequisitos: [] },
+          { codigo: "LIN-102", nombre: "CURSO DE REDACCIÓN GENERAL", prerequisitos: ["LIN-101"] },
+          { codigo: "TEO-101", nombre: "FUNDAMENTOS BÍBLICOS Y TEOLÓGICOS", prerequisitos: [] },
+          { codigo: "IDI-302", nombre: "INGLÉS INTERMEDIO", prerequisitos: ["IDI-301"] },
+          { codigo: "INF-101", nombre: "INTRODUCCIÓN A LA INFORMÁTICA", prerequisitos: [] },
+          { codigo: "MAT-102", nombre: "MATEMÁTICA SUPERIOR II", prerequisitos: ["MAT-101"] },
+        ]
+      }
+      // Puedes seguir agregando cuatrimestres aquí...
+    ];
+
+    const aprobadas = new Set(JSON.parse(localStorage.getItem("materiasAprobadas") || "[]"));
+
+    function guardarProgreso() {
+      localStorage.setItem("materiasAprobadas", JSON.stringify([...aprobadas]));
+    }
+
+    function renderMalla() {
+      const contenedor = document.getElementById("malla");
+      contenedor.innerHTML = "";
+
+      materias.forEach(periodo => {
+        const div = document.createElement("div");
+        div.className = "cuatrimestre";
+
+        const titulo = document.createElement("h2");
+        titulo.textContent = `Cuatrimestre ${periodo.cuatrimestre}`;
+        div.appendChild(titulo);
+
+        const tabla = document.createElement("table");
+        const thead = document.createElement("thead");
+        thead.innerHTML = `<tr><th>Código</th><th>Nombre</th><th>Estado</th></tr>`;
+        tabla.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        periodo.asignaturas.forEach(m => {
+          const tr = document.createElement("tr");
+          const requisitosCumplidos = m.prerequisitos.every(p => aprobadas.has(p));
+          tr.className = "materia";
+
+          const tdCodigo = document.createElement("td");
+          tdCodigo.textContent = m.codigo;
+          const tdNombre = document.createElement("td");
+          tdNombre.textContent = m.nombre;
+
+          const tdEstado = document.createElement("td");
+          if (aprobadas.has(m.codigo)) {
+            tr.classList.add("aprobado");
+            tdEstado.textContent = "Aprobada ✅";
+          } else if (!requisitosCumplidos) {
+            tr.classList.add("bloqueado", "tooltip");
+            tr.dataset.tooltip = `Requiere: ${m.prerequisitos.join(", ")}`;
+            tdEstado.textContent = "Bloqueada ⛔";
+          } else {
+            tdEstado.textContent = "Disponible ✔️";
+          }
+
+          tr.onclick = () => {
+            if (!requisitosCumplidos) return;
+            if (aprobadas.has(m.codigo)) {
+              aprobadas.delete(m.codigo);
+            } else {
+              aprobadas.add(m.codigo);
+            }
+            guardarProgreso();
+            renderMalla();
+          };
+
+          tr.appendChild(tdCodigo);
+          tr.appendChild(tdNombre);
+          tr.appendChild(tdEstado);
+          tbody.appendChild(tr);
+        });
+        tabla.appendChild(tbody);
+        div.appendChild(tabla);
+        contenedor.appendChild(div);
+      });
+    }
+
+    renderMalla();
+  </script>
+</body>
+</html>
